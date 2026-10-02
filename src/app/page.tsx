@@ -21,6 +21,13 @@ interface InventoryItem {
   secondary_warehouse_qty: number
 }
 
+interface ExceptionRecord {
+  orderId: string
+  type: 'Missing stock' | 'Wrong variant' | 'Damaged item' | 'Missed courier pickup' | 'Other'
+  notes: string
+  createdAt: string
+}
+
 export default function Home() {
   const [activeTab, setActiveTab] = useState<'office' | 'warehouse'>('office')
   const [orders, setOrders] = useState<Order[]>([])
@@ -35,6 +42,10 @@ export default function Home() {
   const [verifiedSku, setVerifiedSku] = useState(false)
   const [stagingBinInput, setStagingBinInput] = useState('')
   const [courierInput, setCourierInput] = useState('Express Courier')
+  const [exceptions, setExceptions] = useState<ExceptionRecord[]>([])
+  const [exceptionsLoaded, setExceptionsLoaded] = useState(false)
+  const [exceptionType, setExceptionType] = useState<ExceptionRecord['type']>('Missing stock')
+  const [exceptionNotes, setExceptionNotes] = useState('')
 
   // Priority weight map for SLA sorting
   const priorityWeights: Record<string, number> = {
@@ -74,13 +85,31 @@ export default function Home() {
   }
 
   useEffect(() => {
+    // This effect intentionally hydrates browser state and starts the polling subscription.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData()
+    const savedExceptions = window.localStorage.getItem('fulfillment-exceptions')
+    if (savedExceptions) {
+      try {
+        setExceptions(JSON.parse(savedExceptions))
+      } catch {
+        window.localStorage.removeItem('fulfillment-exceptions')
+      }
+    }
+    setExceptionsLoaded(true)
     const interval = setInterval(() => {
       fetchData()
     }, 5000)
 
     return () => clearInterval(interval)
+    // fetchData is stable for this screen's lifetime and the interval is intentionally mounted once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (!exceptionsLoaded) return
+    window.localStorage.setItem('fulfillment-exceptions', JSON.stringify(exceptions))
+  }, [exceptions, exceptionsLoaded])
 
   // Stock Transfer logic
   async function handleTransferStock(id: string, currentMain: number, currentSec: number) {
@@ -127,8 +156,28 @@ export default function Home() {
       setSelectedOrder(null)
       setVerifiedSku(false)
       setStagingBinInput('')
+      setExceptionNotes('')
       fetchData()
     }
+  }
+
+  function logException(order: Order) {
+    const notes = exceptionNotes.trim()
+    if (!notes) {
+      alert('Add a short note so the next person knows what needs attention.')
+      return
+    }
+
+    setExceptions((current) => [
+      ...current.filter((exception) => exception.orderId !== order.id),
+      { orderId: order.id, type: exceptionType, notes, createdAt: new Date().toISOString() },
+    ])
+    updateOrderStatus(order.id, 'FLAGGED')
+  }
+
+  function resolveException(order: Order) {
+    setExceptions((current) => current.filter((exception) => exception.orderId !== order.id))
+    updateOrderStatus(order.id, 'PROCESSING')
   }
 
   const pendingOrders = orders.filter((o) => o.status !== 'SHIPPED' && o.status !== 'CANCELLED').length
@@ -243,6 +292,7 @@ export default function Home() {
                       <th style={{ padding: '8px' }}>Order #</th>
                       <th style={{ padding: '8px' }}>Customer</th>
                       <th style={{ padding: '8px' }}>Priority</th>
+                      <th style={{ padding: '8px' }}>Exception</th>
                       <th style={{ padding: '8px' }}>Action</th>
                     </tr>
                   </thead>
@@ -252,12 +302,18 @@ export default function Home() {
                         <td style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.order_number}</td>
                         <td style={{ padding: '10px 8px' }}>{o.customer_name}</td>
                         <td style={{ padding: '10px 8px' }}>{o.priority}</td>
+                        <td style={{ padding: '10px 8px' }}>
+                          {exceptions.find((exception) => exception.orderId === o.id)?.type || 'Needs details'}
+                          <div style={{ color: '#7f1d1d', fontSize: '12px', marginTop: '3px' }}>
+                            {exceptions.find((exception) => exception.orderId === o.id)?.notes || 'Add a note when resolving this exception.'}
+                          </div>
+                        </td>
                         <td style={{ padding: '10px 8px', display: 'flex', gap: '8px' }}>
                           <button
-                            onClick={() => updateOrderStatus(o.id, 'PROCESSING')}
+                            onClick={() => resolveException(o)}
                             style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
                           >
-                            Restock & Resolve
+                            Mark Resolved
                           </button>
                           <button
                             onClick={() => updateOrderStatus(o.id, 'CANCELLED')}
@@ -361,7 +417,16 @@ export default function Home() {
                 <h3 style={{ marginTop: 0 }}>Processing Order: {selectedOrder.order_number}</h3>
                 <p>Customer: <strong>{selectedOrder.customer_name}</strong> | Priority: <strong>{selectedOrder.priority}</strong></p>
 
-                <div style={{ margin: '20px 0', padding: '15px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+                {selectedOrder.status === 'FLAGGED' && (
+                  <div style={{ margin: '20px 0', padding: '15px', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '6px' }}>
+                    <h4 style={{ margin: '0 0 10px 0', color: '#9a3412' }}>Exception in progress</h4>
+                    <p style={{ margin: '0 0 8px 0' }}><strong>{exceptions.find((exception) => exception.orderId === selectedOrder.id)?.type || 'Uncategorized issue'}</strong></p>
+                    <p style={{ margin: 0 }}>{exceptions.find((exception) => exception.orderId === selectedOrder.id)?.notes || 'No notes recorded yet.'}</p>
+                  </div>
+                )}
+
+                {selectedOrder.status !== 'FLAGGED' && <>
+                  <div style={{ margin: '20px 0', padding: '15px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
                   <h4 style={{ margin: '0 0 10px 0' }}>Step 1: SKU Verification</h4>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', cursor: 'pointer' }}>
                     <input
@@ -372,9 +437,9 @@ export default function Home() {
                     />
                     I have verified item SKU and contents for {selectedOrder.order_number}
                   </label>
-                </div>
+                  </div>
 
-                <div style={{ margin: '20px 0', padding: '15px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+                  <div style={{ margin: '20px 0', padding: '15px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
                   <h4 style={{ margin: '0 0 10px 0' }}>Step 2: Assign Staging Location & Courier</h4>
                   <div style={{ display: 'flex', gap: '15px' }}>
                     <input
@@ -394,30 +459,50 @@ export default function Home() {
                       <option value="SameDay Flash">SameDay Flash</option>
                     </select>
                   </div>
-                </div>
+                  </div>
+                </>}
+
+                {selectedOrder.status !== 'FLAGGED' && (
+                  <div style={{ margin: '20px 0', padding: '15px', background: '#fff', border: '1px solid #fecaca', borderRadius: '6px' }}>
+                    <h4 style={{ margin: '0 0 10px 0', color: '#991b1b' }}>Log an exception</h4>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                      <select value={exceptionType} onChange={(e) => setExceptionType(e.target.value as ExceptionRecord['type'])} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }}>
+                        <option>Missing stock</option>
+                        <option>Wrong variant</option>
+                        <option>Damaged item</option>
+                        <option>Missed courier pickup</option>
+                        <option>Other</option>
+                      </select>
+                      <input type="text" placeholder="What happened and what is needed?" value={exceptionNotes} onChange={(e) => setExceptionNotes(e.target.value)} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc', flex: 1, minWidth: '240px' }} />
+                    </div>
+                  </div>
+                )}
 
                 <div style={{ display: 'flex', gap: '10px' }}>
-                  <button
-                    disabled={!isStagingValid}
-                    onClick={() => updateOrderStatus(selectedOrder.id, 'STAGED', stagingBinInput, courierInput)}
-                    style={{
-                      padding: '10px 20px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      background: isStagingValid ? '#16a34a' : '#cbd5e1',
-                      color: '#fff',
-                      cursor: isStagingValid ? 'pointer' : 'not-allowed',
-                      fontWeight: 'bold',
-                    }}
-                  >
-                    Confirm Staging
-                  </button>
-                  <button
-                    onClick={() => updateOrderStatus(selectedOrder.id, 'FLAGGED')}
-                    style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#dc2626', color: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
-                  >
-                    Flag Missing / Damaged Item
-                  </button>
+                  {selectedOrder.status === 'FLAGGED' ? (
+                    <button
+                      onClick={() => resolveException(selectedOrder)}
+                      style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
+                    >
+                      Mark Exception Resolved
+                    </button>
+                  ) : (
+                    <button
+                      disabled={!isStagingValid}
+                      onClick={() => updateOrderStatus(selectedOrder.id, 'STAGED', stagingBinInput, courierInput)}
+                      style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: isStagingValid ? '#16a34a' : '#cbd5e1', color: '#fff', cursor: isStagingValid ? 'pointer' : 'not-allowed', fontWeight: 'bold' }}
+                    >
+                      Confirm Staging
+                    </button>
+                  )}
+                  {selectedOrder.status !== 'FLAGGED' && (
+                    <button
+                      onClick={() => logException(selectedOrder)}
+                      style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#dc2626', color: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
+                    >
+                      Log Exception
+                    </button>
+                  )}
                   <button
                     onClick={() => setSelectedOrder(null)}
                     style={{ padding: '10px 20px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer' }}
@@ -456,6 +541,17 @@ export default function Home() {
                             style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
                           >
                             Courier Handover (Ship)
+                          </button>
+                        ) : o.status === 'SHIPPED' ? (
+                          <span style={{ padding: '6px 12px', color: '#166534', fontWeight: 'bold', fontSize: '12px' }}>✓ Completed</span>
+                        ) : o.status === 'CANCELLED' ? (
+                          <span style={{ padding: '6px 12px', color: '#6b7280', fontWeight: 'bold', fontSize: '12px' }}>Cancelled</span>
+                        ) : o.status === 'FLAGGED' ? (
+                          <button
+                            onClick={() => setSelectedOrder(o)}
+                            style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#dc2626', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
+                          >
+                            Review Exception
                           </button>
                         ) : (
                           <button
