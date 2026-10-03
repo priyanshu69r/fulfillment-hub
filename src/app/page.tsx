@@ -1,6 +1,22 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  ArrowRight,
+  Building2,
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
+  Package,
+  PackageCheck,
+  RefreshCw,
+  Search,
+  Send,
+  Warehouse,
+  X,
+} from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 interface Order {
@@ -310,6 +326,13 @@ export default function Home() {
     return tones[status] || { background: '#eef2f6', color: '#344054' }
   }
 
+  function getStatusIcon(status: string) {
+    if (status === 'SHIPPED') return <CheckCircle2 size={14} strokeWidth={2.5} />
+    if (status === 'STAGED') return <PackageCheck size={14} strokeWidth={2.5} />
+    if (status === 'FLAGGED') return <AlertTriangle size={14} strokeWidth={2.5} />
+    return <Package size={14} strokeWidth={2.5} />
+  }
+
   return (
     <main className="fulfillment-app"
       style={{
@@ -338,7 +361,8 @@ export default function Home() {
             onClick={fetchData}
             style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #ccc', cursor: 'pointer', background: '#fff' }}
           >
-            Reload Data
+            <RefreshCw size={15} strokeWidth={2.4} />
+            Reload data
           </button>
         </div>
       </div>
@@ -354,7 +378,7 @@ export default function Home() {
                 <strong style={{ color: '#172033', fontSize: '18px' }}>{count}</strong>
               </div>
             </div>
-            {index < 3 && <span style={{ margin: '0 18px', color: '#98a2b3', fontSize: '18px' }}>→</span>}
+            {index < 3 && <ArrowRight className="workflow-arrow" size={18} strokeWidth={2} />}
           </div>
         ))}
         <div style={{ marginLeft: 'auto', minWidth: '145px', paddingLeft: '18px', borderLeft: '1px solid #e4e7ec' }}>
@@ -381,7 +405,8 @@ export default function Home() {
             transition: 'all 0.2s ease-in-out',
           }}
         >
-          🏢 Office View (Management)
+          <Building2 size={17} strokeWidth={2.2} />
+          Office view <span>(Management)</span>
         </button>
         <button
           onClick={() => handleTabChange('warehouse')}
@@ -398,25 +423,30 @@ export default function Home() {
             transition: 'all 0.2s ease-in-out',
           }}
         >
-          📦 Warehouse View (Pick, Pack & Stage)
+          <Warehouse size={17} strokeWidth={2.2} />
+          Warehouse view <span>(Pick, pack & stage)</span>
         </button>
       </div>
 
       {/* Metrics Header */}
       <div className="metric-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '15px', marginBottom: '30px', width: '100%' }}>
-        <div className="metric-card" style={{ padding: '20px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', boxSizing: 'border-box' }}>
+        <div className="metric-card metric-card-orders" style={{ padding: '20px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', boxSizing: 'border-box' }}>
+          <Package size={19} className="metric-icon" />
           <span style={{ color: '#6b7280', fontSize: '14px' }}>Total Pending Orders</span>
           <p style={{ fontSize: '32px', fontWeight: 'bold', margin: '10px 0 0 0' }}>{pendingOrders}</p>
         </div>
-        <div className="metric-card" style={{ padding: '20px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', boxSizing: 'border-box' }}>
+        <div className="metric-card metric-card-priority" style={{ padding: '20px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', boxSizing: 'border-box' }}>
+          <Send size={19} className="metric-icon" />
           <span style={{ color: '#dc2626', fontSize: '14px', fontWeight: '500' }}>Priority / Same-Day SLA</span>
           <p style={{ fontSize: '32px', fontWeight: 'bold', margin: '10px 0 0 0', color: '#dc2626' }}>{priorityOrders}</p>
         </div>
-        <div className="metric-card" style={{ padding: '20px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', boxSizing: 'border-box' }}>
+        <div className="metric-card metric-card-issues" style={{ padding: '20px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', boxSizing: 'border-box' }}>
+          <AlertTriangle size={19} className="metric-icon" />
           <span style={{ color: '#6b7280', fontSize: '14px' }}>Active Issues / Flagged</span>
           <p style={{ fontSize: '32px', fontWeight: 'bold', margin: '10px 0 0 0' }}>{flaggedOrdersCount}</p>
         </div>
-        <div className="metric-card" style={{ padding: '20px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', boxSizing: 'border-box' }}>
+        <div className="metric-card metric-card-stock" style={{ padding: '20px', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff', boxSizing: 'border-box' }}>
+          <ArrowDownToLine size={19} className="metric-icon" />
           <span style={{ color: '#d97706', fontSize: '14px', fontWeight: 500 }}>Main Hub Low Stock</span>
           <p style={{ fontSize: '32px', fontWeight: 'bold', margin: '10px 0 0 0', color: lowStockCount ? '#d97706' : '#16a34a' }}>{lowStockCount}</p>
         </div>
@@ -437,8 +467,8 @@ export default function Home() {
             {/* Issue Resolution Drawer for Office Managers */}
             {flaggedOrdersCount > 0 && (
               <div className="exception-panel" style={{ border: '2px solid #dc2626', borderRadius: '8px', padding: '20px', marginBottom: '30px', background: '#fef2f2', boxSizing: 'border-box' }}>
-                <h2 style={{ marginTop: 0, fontSize: '18px', color: '#dc2626' }}>⚠️ Active Exceptions & Flagged Issues ({flaggedOrdersCount})</h2>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                <h2 className="section-heading" style={{ marginTop: 0, fontSize: '18px', color: '#dc2626' }}><AlertTriangle size={19} /> Active exceptions & flagged issues ({flaggedOrdersCount})</h2>
+                <table className="mobile-card-table exception-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid #fca5a5' }}>
                       <th style={{ padding: '8px' }}>Order #</th>
@@ -451,21 +481,21 @@ export default function Home() {
                   <tbody>
                     {flaggedOrdersList.map((o) => (
                       <tr key={o.id} style={{ borderBottom: '1px solid #fee2e2' }}>
-                        <td style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.order_number}</td>
-                        <td style={{ padding: '10px 8px' }}>{o.customer_name}</td>
-                        <td style={{ padding: '10px 8px' }}>{o.priority}</td>
-                        <td style={{ padding: '10px 8px' }}>
+                        <td data-label="Order #" style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.order_number}</td>
+                        <td data-label="Customer" style={{ padding: '10px 8px' }}>{o.customer_name}</td>
+                        <td data-label="Priority" style={{ padding: '10px 8px' }}>{o.priority}</td>
+                        <td data-label="Exception" style={{ padding: '10px 8px' }}>
                           {exceptions.find((exception) => exception.orderId === o.id)?.type || 'Needs details'}
                           <div style={{ color: '#7f1d1d', fontSize: '12px', marginTop: '3px' }}>
                             {exceptions.find((exception) => exception.orderId === o.id)?.notes || 'Add a note when resolving this exception.'}
                           </div>
                         </td>
-                        <td style={{ padding: '10px 8px', display: 'flex', gap: '8px' }}>
+                        <td data-label="Action" style={{ padding: '10px 8px', display: 'flex', gap: '8px' }}>
                           <button
                             onClick={() => resolveException(o)}
                             style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
                           >
-                            Mark Resolved
+                            <Check size={15} strokeWidth={2.5} /> Mark resolved
                           </button>
                         </td>
                       </tr>
@@ -477,11 +507,11 @@ export default function Home() {
 
             {/* Multi-Location Inventory */}
             <div className="surface-card" style={{ border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px', marginBottom: '30px', background: '#fff', boxSizing: 'border-box' }}>
-              <h2 style={{ marginTop: 0, fontSize: '18px' }}>Multi-Location Inventory Management</h2>
+              <h2 className="section-heading" style={{ marginTop: 0, fontSize: '18px' }}><Package size={19} /> Multi-location inventory management</h2>
               {loading ? (
                 <p>Loading inventory...</p>
               ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                <table className="mobile-card-table inventory-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid #eee' }}>
                       <th style={{ padding: '8px' }}>SKU</th>
@@ -494,18 +524,18 @@ export default function Home() {
                   <tbody>
                     {inventory.map((item) => (
                       <tr key={item.id} style={{ borderBottom: '1px solid #f9f9f9' }}>
-                        <td style={{ padding: '10px 8px', fontWeight: 'bold' }}>{item.sku}</td>
-                        <td style={{ padding: '10px 8px' }}>{item.product_name}</td>
-                        <td style={{ padding: '10px 8px', color: item.main_warehouse_qty < 10 ? '#dc2626' : '#111827', fontWeight: item.main_warehouse_qty < 10 ? 'bold' : 'normal' }}>
+                        <td data-label="SKU" style={{ padding: '10px 8px', fontWeight: 'bold' }}>{item.sku}</td>
+                        <td data-label="Product" style={{ padding: '10px 8px' }}>{item.product_name}</td>
+                        <td data-label="Main Hub Stock" style={{ padding: '10px 8px', color: item.main_warehouse_qty < 10 ? '#dc2626' : '#111827', fontWeight: item.main_warehouse_qty < 10 ? 'bold' : 'normal' }}>
                           {item.main_warehouse_qty} units
                         </td>
-                        <td style={{ padding: '10px 8px' }}>{item.secondary_warehouse_qty} units</td>
-                        <td style={{ padding: '10px 8px' }}>
-                          <button
+                        <td data-label="Secondary Hub Stock" style={{ padding: '10px 8px' }}>{item.secondary_warehouse_qty} units</td>
+                        <td data-label="Action" style={{ padding: '10px 8px' }}>
+                          <button className="icon-button"
                             onClick={() => handleTransferStock(item.id, item.main_warehouse_qty, item.secondary_warehouse_qty)}
                             style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
                           >
-                            Transfer 5 to Main
+                            <ArrowDownToLine size={15} strokeWidth={2.5} /> Transfer 5 to main
                           </button>
                         </td>
                       </tr>
@@ -517,8 +547,8 @@ export default function Home() {
 
             {/* Master Orders Table */}
             <div className="surface-card" style={{ border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px', background: '#fff', boxSizing: 'border-box' }}>
-              <h2 style={{ marginTop: 0, fontSize: '18px' }}>All Master Orders (SLA Prioritized)</h2>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <h2 className="section-heading" style={{ marginTop: 0, fontSize: '18px' }}><ClipboardCheck size={19} /> All master orders (SLA prioritized)</h2>
+              <table className="mobile-card-table orders-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #eee' }}>
                     <th style={{ padding: '8px' }}>Order #</th>
@@ -532,18 +562,18 @@ export default function Home() {
                 <tbody>
                   {orders.map((o) => (
                     <tr key={o.id} style={{ borderBottom: '1px solid #f9f9f9' }}>
-                      <td style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.order_number}</td>
-                      <td style={{ padding: '10px 8px' }}>{o.customer_name}</td>
-                      <td style={{ padding: '10px 8px' }}>
+                      <td data-label="Order #" style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.order_number}</td>
+                      <td data-label="Customer" style={{ padding: '10px 8px' }}>{o.customer_name}</td>
+                      <td data-label="Priority" style={{ padding: '10px 8px' }}>
                         <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '12px', background: o.priority === 'SAME_DAY' ? '#fee2e2' : '#f3f4f6', color: o.priority === 'SAME_DAY' ? '#dc2626' : '#374151', fontWeight: 'bold' }}>
                           {o.priority}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 8px' }}>{o.staging_bin || '-'}</td>
-                      <td style={{ padding: '10px 8px', color: '#667085' }}>{o.courier_name || 'To be selected'}</td>
-                      <td style={{ padding: '10px 8px' }}>
+                      <td data-label="Staging Bin" style={{ padding: '10px 8px' }}>{o.staging_bin || '-'}</td>
+                      <td data-label="Courier" style={{ padding: '10px 8px', color: '#667085' }}>{o.courier_name || 'To be selected'}</td>
+                      <td data-label="Status" style={{ padding: '10px 8px' }}>
                         <span style={{ ...getStatusTone(o.status), padding: '4px 9px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.04em' }}>
-                          {o.status}
+                          {getStatusIcon(o.status)} {o.status}
                         </span>
                       </td>
                     </tr>
@@ -557,7 +587,7 @@ export default function Home() {
         {/* WAREHOUSE VIEW CONTENT */}
         {activeTab === 'warehouse' && (
           <div className="surface-card warehouse-panel" style={{ width: '100%', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '20px', background: '#fff', boxSizing: 'border-box' }}>
-            <h2 style={{ marginTop: 0, fontSize: '20px' }}>Tactile Warehouse Workstation</h2>
+            <h2 className="section-heading" style={{ marginTop: 0, fontSize: '20px' }}><Warehouse size={20} /> Tactile warehouse workstation</h2>
 
             {selectedOrder ? (
               /* Pick & Pack SKU Verification Drawer */
@@ -637,11 +667,11 @@ export default function Home() {
 
                 <div className="warehouse-actions" style={{ display: 'flex', gap: '10px' }}>
                   {selectedOrder.status === 'FLAGGED' ? (
-                    <button
+                    <button className="icon-button"
                       onClick={() => resolveException(selectedOrder)}
                       style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
                     >
-                      Mark Exception Resolved
+                      <CheckCircle2 size={16} strokeWidth={2.5} /> Mark exception resolved
                     </button>
                   ) : (
                     <button
@@ -649,7 +679,7 @@ export default function Home() {
                       onClick={() => updateOrderStatus(selectedOrder.id, 'STAGED', stagingBinInput, courierInput)}
                       style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: isStagingValid ? '#16a34a' : '#cbd5e1', color: '#fff', cursor: isStagingValid ? 'pointer' : 'not-allowed', fontWeight: 'bold' }}
                     >
-                      Confirm Staging
+                      <CheckCircle2 size={16} strokeWidth={2.5} /> Confirm staging
                     </button>
                   )}
                   {selectedOrder.status !== 'FLAGGED' && (
@@ -657,7 +687,7 @@ export default function Home() {
                       onClick={() => logException(selectedOrder)}
                       style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#dc2626', color: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
                     >
-                      Log Exception
+                      <AlertTriangle size={15} strokeWidth={2.5} /> Log exception
                     </button>
                   )}
                   <button
@@ -670,13 +700,13 @@ export default function Home() {
                     }}
                     style={{ padding: '10px 20px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer' }}
                   >
-                    Cancel
+                    <X size={15} strokeWidth={2.5} /> Cancel
                   </button>
                 </div>
               </div>
             ) : (
               /* Queue Table */
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <table className="mobile-card-table warehouse-queue-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #eee' }}>
                     <th style={{ padding: '8px' }}>Order #</th>
@@ -689,26 +719,26 @@ export default function Home() {
                 <tbody>
                   {orders.map((o) => (
                     <tr key={o.id} style={{ borderBottom: '1px solid #f9f9f9' }}>
-                      <td style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.order_number}</td>
-                      <td style={{ padding: '10px 8px' }}>
+                      <td data-label="Order #" style={{ padding: '10px 8px', fontWeight: 'bold' }}>{o.order_number}</td>
+                      <td data-label="Priority" style={{ padding: '10px 8px' }}>
                         <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '12px', background: o.priority === 'SAME_DAY' ? '#fee2e2' : '#f3f4f6', color: o.priority === 'SAME_DAY' ? '#dc2626' : '#374151', fontWeight: 'bold' }}>
                           {o.priority}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <span style={{ ...getStatusTone(o.status), padding: '4px 9px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.04em' }}>{o.status}</span>
+                      <td data-label="Status" style={{ padding: '10px 8px' }}>
+                        <span style={{ ...getStatusTone(o.status), padding: '4px 9px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.04em' }}>{getStatusIcon(o.status)} {o.status}</span>
                       </td>
-                      <td style={{ padding: '10px 8px' }}>{o.staging_bin || '-'}</td>
-                      <td style={{ padding: '10px 8px' }}>
+                      <td data-label="Staging Bin" style={{ padding: '10px 8px' }}>{o.staging_bin || '-'}</td>
+                      <td data-label="Action" style={{ padding: '10px 8px' }}>
                         {o.status === 'STAGED' ? (
                           <button
                             onClick={() => updateOrderStatus(o.id, 'SHIPPED')}
                             style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
                           >
-                            Courier Handover (Ship)
+                            <Send size={15} strokeWidth={2.5} /> Courier handover
                           </button>
                         ) : o.status === 'SHIPPED' ? (
-                          <span style={{ padding: '6px 12px', color: '#166534', fontWeight: 'bold', fontSize: '12px' }}>✓ Completed</span>
+                          <span className="completed-action" style={{ padding: '6px 12px', color: '#166534', fontWeight: 'bold', fontSize: '12px' }}><CheckCircle2 size={15} /> Completed</span>
                         ) : o.status === 'CANCELLED' ? (
                           <span style={{ padding: '6px 12px', color: '#6b7280', fontWeight: 'bold', fontSize: '12px' }}>Cancelled</span>
                         ) : o.status === 'FLAGGED' ? (
@@ -716,14 +746,14 @@ export default function Home() {
                             onClick={() => openOrder(o)}
                             style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#dc2626', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
                           >
-                            Review Exception
+                            <Search size={15} strokeWidth={2.5} /> Review exception
                           </button>
                         ) : (
                           <button
                             onClick={() => openOrder(o)}
                             style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
                           >
-                            Pick & Pack Order
+                            <PackageCheck size={15} strokeWidth={2.5} /> Pick & pack order
                           </button>
                         )}
                       </td>
