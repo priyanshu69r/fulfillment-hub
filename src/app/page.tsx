@@ -329,7 +329,7 @@ export default function Home() {
           <h1 style={{ margin: 0, fontSize: '38px', fontWeight: 700 }}>XYZ Fulfillment Hub</h1>
           <p style={{ margin: '7px 0 0 0', color: '#667085', maxWidth: '620px', lineHeight: 1.5 }}>One shared view for the office team and warehouse floor — from order priority to courier handover.</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 10px', borderRadius: '999px', background: syncState === 'live' ? '#ecfdf3' : syncState === 'error' ? '#fef3f2' : '#fffaeb', color: syncState === 'live' ? '#027a48' : syncState === 'error' ? '#b42318' : '#b54708', fontSize: '12px', fontWeight: 800 }}>
             <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'currentColor' }} />
             {syncState === 'live' ? `Live sync${lastSyncedAt ? ` · ${lastSyncedAt}` : ''}` : syncState === 'error' ? 'Sync needs attention' : 'Connecting…'}
@@ -598,7 +598,7 @@ export default function Home() {
 
                   <div style={{ margin: '20px 0', padding: '15px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
                   <h4 style={{ margin: '0 0 10px 0' }}>Step 2: Assign Staging Location & Courier</h4>
-                  <div style={{ display: 'flex', gap: '15px' }}>
+                  <div className="warehouse-form-row" style={{ display: 'flex', gap: '15px' }}>
                     <input
                       type="text"
                       placeholder="e.g. BIN-A1"
@@ -622,7 +622,7 @@ export default function Home() {
                 {selectedOrder.status !== 'FLAGGED' && (
                   <div style={{ margin: '20px 0', padding: '15px', background: '#fff', border: '1px solid #fecaca', borderRadius: '6px' }}>
                     <h4 style={{ margin: '0 0 10px 0', color: '#991b1b' }}>Log an exception</h4>
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <div className="exception-form-row" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                       <select value={exceptionType} onChange={(e) => setExceptionType(e.target.value as ExceptionRecord['type'])} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }}>
                         <option>Missing stock</option>
                         <option>Wrong variant</option>
@@ -635,7 +635,7 @@ export default function Home() {
                   </div>
                 )}
 
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div className="warehouse-actions" style={{ display: 'flex', gap: '10px' }}>
                   {selectedOrder.status === 'FLAGGED' ? (
                     <button
                       onClick={() => resolveException(selectedOrder)}
