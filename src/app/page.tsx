@@ -173,7 +173,13 @@ export default function Home() {
         .slice(0, MAX_DEMO_ROWS))
       setInventory([...((refreshedInventory || inventory) as InventoryItem[])].sort(() => Math.random() - 0.5).slice(0, MAX_DEMO_ROWS))
       setSyncState('live')
-      setLastSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+      setLastSyncedAt(
+        new Intl.DateTimeFormat('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true,
+        }).format(new Date()),
+      )
     }
     setLoading(false)
   }
