@@ -79,6 +79,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'office' | 'warehouse'>('office')
   const [orders, setOrders] = useState<Order[]>([])
   const [inventory, setInventory] = useState<InventoryItem[]>([])
+  const [transferringInventoryId, setTransferringInventoryId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [syncState, setSyncState] = useState<'connecting' | 'live' | 'error'>('connecting')
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
@@ -167,11 +168,12 @@ export default function Home() {
       const { data: workflowOrders } = await supabase.from('orders').select('*').limit(MAX_DEMO_ROWS)
 
       const priorityWeights: Record<string, number> = { SAME_DAY: 3, HIGH: 2, STANDARD: 1 }
-      // Keep the same-day SLA queue first while randomizing ties on every visit.
       setOrders([...((workflowOrders || loadedOrders) as Order[])]
-        .sort((a, b) => (priorityWeights[b.priority] || 0) - (priorityWeights[a.priority] || 0) || Math.random() - 0.5)
+        .sort((a, b) => (priorityWeights[b.priority] || 0) - (priorityWeights[a.priority] || 0) || a.order_number.localeCompare(b.order_number))
         .slice(0, MAX_DEMO_ROWS))
-      setInventory([...((refreshedInventory || inventory) as InventoryItem[])].sort(() => Math.random() - 0.5).slice(0, MAX_DEMO_ROWS))
+      setInventory([...((refreshedInventory || inventory) as InventoryItem[])]
+        .sort((a, b) => a.product_name.localeCompare(b.product_name) || a.sku.localeCompare(b.sku) || a.id.localeCompare(b.id))
+        .slice(0, MAX_DEMO_ROWS))
       setSyncState('live')
       setLastSyncedAt(
         new Intl.DateTimeFormat('en-US', {
@@ -237,13 +239,26 @@ export default function Home() {
       return
     }
 
+    if (transferringInventoryId) return
+    setTransferringInventoryId(id)
+
+    const nextMain = currentMain + 5
+    const nextSecondary = Math.max(0, currentSec - 5)
     const { error } = await supabase.from('inventory').update({
-      main_warehouse_qty: currentMain + 5,
-      secondary_warehouse_qty: Math.max(0, currentSec - 5),
+      main_warehouse_qty: nextMain,
+      secondary_warehouse_qty: nextSecondary,
     }).eq('id', id)
 
-    if (error) alert('Transfer failed: ' + error.message)
-    else fetchData()
+    if (error) {
+      alert('Transfer failed: ' + error.message)
+    } else {
+      setInventory((currentInventory) => currentInventory.map((item) => (
+        item.id === id
+          ? { ...item, main_warehouse_qty: nextMain, secondary_warehouse_qty: nextSecondary }
+          : item
+      )))
+    }
+    setTransferringInventoryId(null)
   }
 
   // Update order status workflow
@@ -539,6 +554,7 @@ export default function Home() {
                         <td data-label="Action" style={{ padding: '10px 8px' }}>
                           <button className="icon-button"
                             onClick={() => handleTransferStock(item.id, item.main_warehouse_qty, item.secondary_warehouse_qty)}
+                            disabled={transferringInventoryId !== null}
                             style={{ padding: '6px 12px', borderRadius: '4px', border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', fontSize: '12px' }}
                           >
                             <ArrowDownToLine size={15} strokeWidth={2.5} /> Transfer 5 to main
